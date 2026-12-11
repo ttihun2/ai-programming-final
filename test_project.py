@@ -61,3 +61,38 @@ def test_과목명통일():
 def test_없는파일(tmp_path):
     with pytest.raises(FileNotFoundError):
         main.읽기(tmp_path / "없는파일.csv")
+
+
+def test_검색성공(capsys):
+    기록 = [
+        ("2026-12-01", "영어", 60),
+        ("2026-12-02", "수학", 120),
+        ("2026-12-03", "영어", 90),
+    ]
+    결과 = main.검색(기록, "영어")
+    assert 결과 == [기록[0], 기록[2]]
+
+    main.검색_출력(결과, "영어", 설정)
+    출력내용 = capsys.readouterr().out
+    assert "검색 건수: 2건" in 출력내용
+    assert "검색 합계: 150" in 출력내용
+
+
+def test_검색실패(capsys):
+    기록 = [("2026-12-01", "영어", 60)]
+    결과 = main.검색(기록, "국어")
+    assert 결과 == []
+
+    main.검색_출력(결과, "국어", 설정)
+    출력내용 = capsys.readouterr().out
+    assert "검색 결과가 없습니다." in 출력내용
+    assert "검색 건수: 0건" in 출력내용
+    assert "검색 합계: 0" in 출력내용
+
+
+def test_검색어통일():
+    기록 = [("2026-12-01", "영어", 60)]
+    assert main.검색(기록, "English") == 기록
+    assert main.검색(기록, "영 어") == 기록
+    assert main.검색(기록, "영") == 기록
+    assert main.검색(기록, "") == []

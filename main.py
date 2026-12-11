@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""공부시간 CSV를 읽어 과목별로 분석하는 프로그램."""
+"""공부시간 CSV를 읽어 과목별로 분석하고 검색하는 프로그램."""
 import csv
+import argparse
 
 import config
 
@@ -101,7 +102,53 @@ def 출력(합계, 건수, 최대, 평균, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 검색(남김, 검색어):
+    """과목명으로 기록을 검색하고 결과를 반환한다."""
+    검색어 = 검색어.replace(" ", "").casefold()
+    과목명 = {
+        "english": "영어",
+        "math": "수학",
+        "programming": "프로그래밍",
+    }
+    검색어 = 과목명.get(검색어, 검색어)
+
+    if not 검색어:
+        return []
+
+    return [
+        (날짜, 분류, 값)
+        for 날짜, 분류, 값 in 남김
+        if 검색어 in 분류.casefold()
+    ]
+
+
+def 검색_출력(결과, 검색어, 설정):
+    """검색된 기록과 건수, 합계를 출력한다."""
+    단위 = 설정["단위"]
+
+    print()
+    print("[과목 검색 결과: %s]" % 검색어)
+
+    if not 결과:
+        print("검색 결과가 없습니다.")
+        print("검색 건수: 0건")
+        print("검색 합계: 0 %s" % 단위)
+        return
+
+    for 날짜, 분류, 값 in 결과:
+        print("  %s | %s | %s %s" % (날짜, 분류, 값, 단위))
+
+    print("검색 건수: %d건" % len(결과))
+    print("검색 합계: %s %s" % (
+        format(sum(값 for 날짜, 분류, 값 in 결과), ","),
+        단위))
+
+
 def main():
+    파서 = argparse.ArgumentParser(description="공부시간 분석 프로그램")
+    파서.add_argument("--search", help="검색할 과목명")
+    인자 = 파서.parse_args()
+
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
@@ -116,6 +163,10 @@ def main():
 
     합계, 건수, 최대, 평균 = 분석(남김)
     출력(합계, 건수, 최대, 평균, 설정)
+
+    if 인자.search is not None:
+        결과 = 검색(남김, 인자.search)
+        검색_출력(결과, 인자.search, 설정)
 
 
 if __name__ == "__main__":
